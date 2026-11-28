@@ -21,7 +21,10 @@ import {
   navigationRef,
   openChatScreen,
 } from './src/navigation';
+import useNotificationPermission from './src/hooks/useNotificationPermission';
 import { onNotificationOpened, setUpNotifications } from './src/notifications';
+import { subscribeNotifyMode } from './src/notifyMode';
+import { registerDevice } from './src/push';
 import { SessionContext, useSession } from './src/session';
 import { KEYS, load, save } from './src/storage';
 import { ThemeProvider, useTheme } from './src/theme';
@@ -52,15 +55,28 @@ const linking = {
 };
 
 /**
- * Watches your chats for new messages to alert about, and opens the right
- * chat when a notification is tapped. Renders nothing.
+ * Watches your chats for new messages to alert about, opens the right
+ * chat when a notification is tapped, and keeps this phone registered for
+ * remote push (with your name and notification setting). Renders nothing.
  */
 function NotificationsBridge() {
   const { me, uid } = useSession();
   const { usersById } = useUsers();
   const { chats } = useMyChats(uid);
+  const { permission } = useNotificationPermission();
+  const [notifyMode, setNotifyMode] = useState(null);
+
   useMessageAlerts(chats, uid, me, usersById);
   useEffect(() => onNotificationOpened(openChatScreen), []);
+  useEffect(() => subscribeNotifyMode(setNotifyMode), []);
+
+  const granted = permission?.status === 'granted';
+  useEffect(() => {
+    if (granted && uid && me && notifyMode) {
+      registerDevice({ uid, me, mode: notifyMode });
+    }
+  }, [granted, uid, me, notifyMode]);
+
   return null;
 }
 

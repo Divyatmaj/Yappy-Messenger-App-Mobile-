@@ -1,17 +1,32 @@
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Avatar from './Avatar';
+import {
+  NOTIFY_MODES,
+  setNotifyMode,
+  subscribeNotifyMode,
+} from '../notifyMode';
 import { useSession } from '../session';
 import { THEME_MODES, useThemedStyles } from '../theme';
 
 const MODE_LABELS = { system: 'System', light: 'Light', dark: 'Dark' };
+const NOTIFY_LABELS = { all: 'All', mentions: 'Mentions', off: 'Off' };
+const NOTIFY_HINTS = {
+  all: 'Notify me about every new message.',
+  mentions: 'Only notify me when someone @mentions me.',
+  off: 'No notifications from Yappy.',
+};
 
 /** App-wide settings: your profile and the theme. */
 export default function SettingsSheet({ visible, onClose }) {
   const { styles, mode, setMode } = useThemedStyles(makeStyles);
   const { me, changeName } = useSession();
   const insets = useSafeAreaInsets();
+  const [notifyMode, setNotifyModeState] = useState(null);
+
+  useEffect(() => subscribeNotifyMode(setNotifyModeState), []);
 
   return (
     <Modal
@@ -60,6 +75,37 @@ export default function SettingsSheet({ visible, onClose }) {
               );
             })}
           </View>
+
+          <Text style={[styles.sectionLabel, styles.sectionGap]}>
+            NOTIFICATIONS
+          </Text>
+          <View style={styles.segmented}>
+            {NOTIFY_MODES.map((option) => {
+              const selected = option === notifyMode;
+              return (
+                <Pressable
+                  key={option}
+                  style={[styles.segment, selected && styles.segmentActive]}
+                  onPress={() => setNotifyMode(option)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityHint={NOTIFY_HINTS[option]}
+                >
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      selected && styles.segmentTextActive,
+                    ]}
+                  >
+                    {NOTIFY_LABELS[option]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {notifyMode && (
+            <Text style={styles.hint}>{NOTIFY_HINTS[notifyMode]}</Text>
+          )}
 
           <Pressable
             style={({ pressed }) => [
@@ -119,6 +165,14 @@ const makeStyles = (colors) =>
       color: colors.textMuted,
       fontSize: 13,
       marginTop: 3,
+    },
+    sectionGap: {
+      marginTop: 18,
+    },
+    hint: {
+      color: colors.textMuted,
+      fontSize: 12,
+      marginTop: 6,
     },
     sectionLabel: {
       color: colors.textMuted,

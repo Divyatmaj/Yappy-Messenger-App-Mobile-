@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MESSAGE_LIMIT, postMessage, subscribeMessages } from '../api';
+import {
+  MESSAGE_LIMIT,
+  postMessage,
+  previewText,
+  subscribeMessages,
+} from '../api';
 import {
   describeFirebaseError,
   ensureSignedIn,
@@ -7,6 +12,7 @@ import {
 } from '../firebase';
 import useAppActive from './useAppActive';
 import { preparePhoto } from '../media';
+import { notifyChatMembers } from '../push';
 import { chatKey, KEYS, load, save } from '../storage';
 
 let localIdCounter = 0;
@@ -128,9 +134,19 @@ export default function useMessages(chatId, me, uid) {
             ),
           );
         }
-        await postMessage(chatId, me, text, image);
+        const stored = await postMessage(chatId, me, text, image);
         // The listener delivers the stored copy at the same time.
         setPending((list) => list.filter((m) => m.localId !== localId));
+        // Tell the other members' phones (in the background; a failed
+        // push never affects the message itself).
+        notifyChatMembers({
+          chatId,
+          messageId: stored.id,
+          senderUid: stored.uid,
+          senderName: me,
+          text,
+          preview: previewText(text, image),
+        });
       } catch (error) {
         console.log('Error sending message:', error);
         setProblem(describeFirebaseError(error));

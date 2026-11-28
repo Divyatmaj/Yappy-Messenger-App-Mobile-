@@ -147,15 +147,22 @@ service cloud.firestore {
     // devices/{token}: { token, uid, user, mode, muted?, platform?, updatedAt? }
     // The document id is the device's Expo push token.
     match /devices/{token} {
+      function validDevice() {
+        return request.resource.data.keys().hasAll(['token', 'user', 'mode', 'uid'])
+          && request.resource.data.keys().hasOnly(['token', 'user', 'mode', 'muted', 'platform', 'uid', 'updatedAt'])
+          && request.resource.data.token == token
+          && validName(request.resource.data.user)
+          && request.resource.data.mode in ['all', 'mentions', 'off']
+          && request.resource.data.get('muted', []) is list
+          && request.resource.data.uid == me();
+      }
+
+      // Senders read the members' devices to address a push.
       allow read: if signedIn();
-      allow create, update: if signedIn()
-        && request.resource.data.keys().hasAll(['token', 'user', 'mode', 'uid'])
-        && request.resource.data.keys().hasOnly(['token', 'user', 'mode', 'muted', 'platform', 'uid', 'updatedAt'])
-        && request.resource.data.token == token
-        && validName(request.resource.data.user)
-        && request.resource.data.mode in ['all', 'mentions', 'off']
-        && request.resource.data.get('muted', []) is list
-        && request.resource.data.uid == me();
+      allow create: if signedIn() && validDevice();
+      // Only the owner can change a registration (a new sign-in on the
+      // same phone deletes the old one and creates its own).
+      allow update: if signedIn() && validDevice() && resource.data.uid == me();
       // Any client may delete, so senders can remove tokens that Expo
       // reports as no longer registered.
       allow delete: if signedIn();

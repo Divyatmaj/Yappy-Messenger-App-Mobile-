@@ -20,6 +20,8 @@ export const KEYS = {
   navigationState: 'navigationState',
   // Which notification prompt you dismissed: 'ask' or 'blocked'.
   notificationPrompt: 'notificationPrompt',
+  // Which messages notify you: 'all', 'mentions' or 'off'.
+  notifyMode: 'notifyMode',
 };
 
 /** Storage key for a per-chat value, e.g. chatKey(KEYS.lastRead, id). */

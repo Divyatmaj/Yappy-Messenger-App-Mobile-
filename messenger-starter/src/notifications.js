@@ -50,8 +50,13 @@ export function setUpNotifications() {
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
       const chatId = notification.request.content.data?.chatId;
-      // No duplicate alert for the conversation you're reading.
-      const show = !isViewingChat(chatId);
+      // While the app is open, the live listeners already raise local
+      // alerts, so a remote push for the same message would be a duplicate.
+      const remoteWhileOpen =
+        notification.request.trigger?.type === 'push' &&
+        AppState.currentState === 'active';
+      // No duplicate alert for the conversation you're reading either.
+      const show = !remoteWhileOpen && !isViewingChat(chatId);
       return {
         shouldShowBanner: show,
         shouldShowList: show,

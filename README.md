@@ -57,7 +57,7 @@ A group messaging mobile app built with Expo, React Native and Firebase. Pick a 
 - `@react-native-async-storage/async-storage` – on-device persistence
 - `react-native-safe-area-context`, `expo-status-bar`, `expo-clipboard`, `expo-haptics`
 
-Everything above works in **Expo Go**. Only *remote* push notifications, which arrive while the app is closed, need a development build (see [Roadmap](#roadmap-push-while-the-app-is-closed)).
+Everything above works in **Expo Go**. Only *remote* push notifications, which arrive while the app is closed, need an EAS build (see [Push while the app is closed](#push-while-the-app-is-closed)). Those also use `expo-device` and `expo-constants`.
 
 ## Project Structure
 
@@ -68,6 +68,7 @@ Messenger/
 └── messenger-starter/
     ├── App.js                         # Root: sign-in, NavigationContainer + stack, deep links, notifications
     ├── app.json                       # Expo config (name, IDs, scheme, permission texts, plugins)
+    ├── eas.json                       # EAS build profiles (preview APK, production)
     ├── google-services.json           # Firebase Android app config (for EAS builds)
     ├── index.js                       # Expo entry point
     ├── package.json                   # Dependencies and scripts
@@ -80,7 +81,9 @@ Messenger/
         ├── media.js                   # Photo permissions, picking, resizing; local vs saved image
         ├── navigation.js              # Navigation ref: open a chat from outside a screen
         ├── notifications.js           # Permission, channels, show/suppress/clear alerts, taps
+        ├── notifyMode.js              # All / Mentions / Off setting
         ├── pins.js                    # Pinned chats (saved on the device)
+        ├── push.js                    # Remote push: register device, send to members
         ├── readMarks.js               # Per-chat "last seen" times for unread dots
         ├── session.js                 # Current user (name, uid, sign-in problem) context
         ├── storage.js                 # AsyncStorage wrapper (JSON) and persisted keys
@@ -175,7 +178,7 @@ Until steps 2–5 are done, the app shows a *Setup needed* message saying what i
 | `users/{uid}` | `name`, `nameLower`, `updatedAt`: the people directory |
 | `chats/{chatId}` | `type` (`group` / `direct`), `name` (groups), `members` (uids), `public`, `createdBy`, `createdAt`, `updatedAt`, `lastMessage` (`text`, `user`, `uid`, `createdAt`) |
 | `chats/{chatId}/messages/{id}` | `user`, `text`, `uid`, `createdAt`, optional `image` (`data`, `width`, `height`) |
-| `devices/{expoPushToken}` | push notification settings (for remote push, see Roadmap) |
+| `devices/{expoPushToken}` | `token`, `uid`, `user`, `mode` (`all` / `mentions` / `off`), `muted`, `platform`, `updatedAt`: where to send remote push |
 
 - The built-in public group has the id `scalar`. Every user joins it on first launch.
 - One-to-one chats have the id `dm_<uidA>_<uidB>` (uids sorted), so each pair of people has exactly one chat.
@@ -236,6 +239,7 @@ Everything is stored with AsyncStorage as JSON under the `@yappy/` prefix (see `
 | `pinnedChats` | Ids of pinned chats, most recently pinned first |
 | `navigationState` | The open screens, restored if Android closed the app |
 | `notificationPrompt` | Which notification card you dismissed with *Not now* |
+| `notifyMode` | `all`, `mentions` or `off` (Settings → Notifications) |
 
 Tapping **Change** next to your name, or **Change display name** in Settings, returns to the welcome screen. The saved name is replaced only when you join with a new one.
 
@@ -273,15 +277,37 @@ Where to find the evidence for each criterion:
 | 5. Permissions and media | `media.js` (ask at the moment of use; granted, denied, blocked and revoked are all handled), `PhotoPreview.js` (preview before sending), local `uri` vs. saved `image.data` |
 | 6. Notifications and failures | `notifications.js`, `useMessageAlerts.js`, `NotificationsPrompt.js`. Tapping opens the right chat, and there's no alert for the chat you're viewing. Failure handling: Retry, offline banner and queue, cache, duplicate-free alerts |
 
-## Roadmap: push while the app is closed
+## Push while the app is closed
 
-Notifications currently work while the app is open, and in Expo Go. To also alert people when the app is **closed**, the next step is remote push with **Expo Notifications**, delivered by **Firebase Cloud Messaging** and built with **EAS**. It still needs no server:
+Local notifications only work while Yappy is open. For alerts when it's **closed**, Yappy uses remote push through **Expo Notifications**. Expo hands the push to **Firebase Cloud Messaging (FCM)**, and the app is built with **EAS**. There's still no server of our own (`src/push.js`):
 
-- Each device saves its Expo push token in the Firestore `devices` collection (already allowed by `firestore.rules`).
-- After a message is stored, the sender's app sends a push to the other members' devices through Expo's push service. Each device can choose *all messages*, *mentions only* or *off*.
-- Taps reuse the same `yappy://chat/<chatId>` navigation, and the foreground handler already hides alerts for the open chat.
+1. Once notification permission is granted, each phone saves its Expo push token in `devices/{token}`, with its uid, display name and notification setting.
+2. After a message is stored, the **sender's** app reads the other members' devices and sends one push per device through Expo's push service. It skips devices set to *Off*, and devices set to *Mentions* unless they were @mentioned.
+3. Tokens that Expo reports as `DeviceNotRegistered` (app uninstalled) are deleted.
+4. On the receiving phone, tapping the push opens that chat. While the app is open, pushes are hidden, because the live listeners already show local alerts. So there are no duplicates.
 
-Still needed: upload the FCM V1 service-account key with `eas credentials` (never commit it), then make a development build with `eas build --profile development --platform android`. Expo Go can't receive remote push on Android.
+**Settings → Notifications** (*All*, *Mentions*, *Off*) applies to both local and remote alerts.
+
+### Making the Android build (one time)
+
+Expo Go can't receive remote push on Android, so install your own build:
+
+1. **FCM key:** in Firebase Console → *Project settings → Service accounts → Generate new private key*. Keep the downloaded JSON **out of the repo**; `.gitignore` already blocks common key filenames.
+2. Upload it to EAS. Run this in your own Terminal, because it asks questions:
+   ```bash
+   cd messenger-starter
+   npx eas-cli@latest credentials
+   ```
+   Choose *Android → preview → Google Service Account → Manage your Google Service Account Key for Push Notifications (FCM V1) → Set up → Upload a new service account key*, and pick the JSON file.
+3. Build an installable APK in the cloud (about 10–20 minutes):
+   ```bash
+   npx eas-cli@latest build --profile preview --platform android
+   ```
+4. Open the link EAS prints on your Android phone, install the APK, open Yappy and tap **Turn on** for notifications.
+
+`google-services.json` (the Firebase Android app config) is committed and linked in `app.json`. It isn't secret. The service-account key is.
+
+**Security note:** any signed-in user can read push tokens, because senders need them. That's fine for a class project. A production app would send pushes from a trusted server (e.g. Cloud Functions on the Blaze plan) instead.
 
 ## Troubleshooting
 
