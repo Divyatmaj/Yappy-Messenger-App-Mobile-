@@ -151,7 +151,14 @@ export default function useMessages(chatId, me, uid) {
       const localId = `local-${++localIdCounter}`;
       setPending((list) => [
         ...list,
-        { localId, uid, user: me, text, status: 'sending' },
+        {
+          localId,
+          uid,
+          user: me,
+          text,
+          status: 'sending',
+          sentAt: Date.now(),
+        },
       ]);
       deliver(localId, text);
     },
@@ -165,7 +172,15 @@ export default function useMessages(chatId, me, uid) {
       const localId = `local-${++localIdCounter}`;
       setPending((list) => [
         ...list,
-        { localId, uid, user: me, text, image: photo, status: 'sending' },
+        {
+          localId,
+          uid,
+          user: me,
+          text,
+          image: photo,
+          status: 'sending',
+          sentAt: Date.now(),
+        },
       ]);
       deliver(localId, text, photo);
     },

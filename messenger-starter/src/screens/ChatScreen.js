@@ -486,9 +486,8 @@ export default function ChatScreen({ route, navigation }) {
       messageKey(message, i) === dividerKey;
     const showDivider = isDividerAt(item, index);
     const dividerBelow = isDividerAt(next, index + 1);
-    // Unsent messages have no server time yet; they belong to today.
-    const dayOf = (message) =>
-      message.createdAt ?? (message.localId ? Date.now() : null);
+    // Unsent messages have no server time yet: use when you pressed send.
+    const dayOf = (message) => message.createdAt ?? message.sentAt ?? null;
     const day = dayOf(item);
     const startsDay = (message, before) => {
       const at = dayOf(message);
@@ -524,6 +523,7 @@ export default function ChatScreen({ route, navigation }) {
           onLongPress={() => openActions(item)}
           onQuotePress={() => jumpToQuoted(index)}
           onPhotoPress={() => setViewing(item)}
+          offline={!online}
           query={normalizedQuery}
           isActiveMatch={index === activeIndex || index === flashIndex}
         />

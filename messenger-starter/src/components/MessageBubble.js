@@ -38,6 +38,7 @@ export default function MessageBubble({
   onLongPress,
   onQuotePress,
   onPhotoPress,
+  offline = false,
   query = '',
   isActiveMatch = false,
 }) {
@@ -50,7 +51,14 @@ export default function MessageBubble({
   const bigEmoji = !image && !quote && !failed && isEmojiOnly(body);
   const photo = photoSource(image);
   const mentionsMe = !isMine && mentionsUser(body, me);
-  const time = !status ? formatMessageTime(message.createdAt) : '';
+  // Pending messages use the time you pressed send until the server's.
+  const time = failed
+    ? ''
+    : formatMessageTime(message.createdAt ?? message.sentAt);
+  // Your messages show their delivery state: 🕓 sending, ✓ sent (stored
+  // on the server). Failed ones turn red with Retry below.
+  const sending = status === 'sending';
+  const tick = isMine && !failed ? (sending ? '🕓' : '✓') : null;
 
   return (
     <View>
@@ -177,20 +185,39 @@ export default function MessageBubble({
             />
           )}
           {!!time && (
-            <Text
-              style={[
-                styles.time,
-                isMine && !bigEmoji && styles.myTime,
-                bigEmoji && styles.emojiTime,
-              ]}
+            <View
+              style={[styles.meta, bigEmoji && styles.emojiMeta]}
+              accessible
+              accessibilityLabel={`${time}${
+                tick ? (sending ? ', sending' : ', sent') : ''
+              }`}
             >
-              {time}
-            </Text>
+              <Text
+                style={[styles.time, isMine && !bigEmoji && styles.myTime]}
+              >
+                {time}
+              </Text>
+              {tick && (
+                <Text
+                  style={[
+                    styles.tick,
+                    sending ? styles.tickSending : styles.tickSent,
+                    !bigEmoji && styles.myTime,
+                  ]}
+                >
+                  {tick}
+                </Text>
+              )}
+            </View>
           )}
         </Pressable>
       </View>
 
-      {status === 'sending' && <Text style={styles.statusText}>Sending…</Text>}
+      {sending && (
+        <Text style={styles.statusText}>
+          {offline ? 'Waiting for connection…' : 'Sending…'}
+        </Text>
+      )}
       {failed && (
         <View style={styles.failedRow}>
           <Text style={[styles.statusText, styles.failedText]}>
@@ -395,19 +422,34 @@ const makeStyles = (colors) =>
       fontSize: 12,
       marginTop: 4,
     },
-    time: {
+    meta: {
+      flexDirection: 'row',
+      alignItems: 'center',
       alignSelf: 'flex-end',
-      color: colors.textMuted,
-      fontSize: 10.5,
       marginTop: 2,
       marginBottom: -3,
       marginRight: -4,
     },
+    emojiMeta: {
+      marginRight: 0,
+      marginBottom: 0,
+    },
+    time: {
+      color: colors.textMuted,
+      fontSize: 10.5,
+    },
     myTime: {
       color: 'rgba(255,255,255,0.75)',
     },
-    emojiTime: {
-      marginRight: 0,
-      marginBottom: 0,
+    tick: {
+      color: colors.textMuted,
+      marginLeft: 4,
+    },
+    tickSent: {
+      fontSize: 11,
+      fontWeight: 'bold',
+    },
+    tickSending: {
+      fontSize: 9,
     },
   });
