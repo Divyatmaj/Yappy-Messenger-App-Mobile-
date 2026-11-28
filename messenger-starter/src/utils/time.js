@@ -19,3 +19,70 @@ export function formatChatTime(millis, now = Date.now()) {
     date.getFullYear(),
   ).slice(-2)}`;
 }
+
+const LONG_WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+const startOfDay = (millis) => {
+  const date = new Date(millis);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+};
+
+/** Time shown inside a bubble: "14:05". */
+export function formatMessageTime(millis) {
+  if (!millis) return '';
+  const date = new Date(millis);
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** True when both times fall on the same calendar day (local time). */
+export function isSameDay(a, b) {
+  return startOfDay(a) === startOfDay(b);
+}
+
+/**
+ * Day separator label: "Today", "Yesterday", "Monday" (this week),
+ * "24 Nov" (this year) or "24 Nov 2025".
+ */
+export function formatDayLabel(millis, now = Date.now()) {
+  const date = new Date(millis);
+  const daysAgo = Math.round((startOfDay(now) - startOfDay(millis)) / DAY_MS);
+  if (daysAgo <= 0) return 'Today';
+  if (daysAgo === 1) return 'Yesterday';
+  if (daysAgo < 7) return LONG_WEEKDAYS[date.getDay()];
+  const dayMonth = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return date.getFullYear() === new Date(now).getFullYear()
+    ? dayMonth
+    : `${dayMonth} ${date.getFullYear()}`;
+}
+
+/** Full timestamp for the message actions sheet: "Sat 29 Nov, 14:05". */
+export function formatFullTime(millis) {
+  if (!millis) return '';
+  const date = new Date(millis);
+  return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${
+    MONTHS[date.getMonth()]
+  } ${date.getFullYear()}, ${formatMessageTime(millis)}`;
+}

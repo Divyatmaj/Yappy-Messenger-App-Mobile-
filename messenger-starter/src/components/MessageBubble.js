@@ -4,6 +4,7 @@ import HighlightedText from './HighlightedText';
 import RichText from './RichText';
 import { parseReply } from '../utils/reply';
 import { isEmojiOnly, mentionsUser } from '../utils/richText';
+import { formatMessageTime } from '../utils/time';
 import { useThemedStyles, colorForUser, radius } from '../theme';
 
 const AVATAR_SIZE = 32;
@@ -34,6 +35,7 @@ export default function MessageBubble({
   // A short all-emoji message is shown large, without a bubble.
   const bigEmoji = !quote && !failed && isEmojiOnly(body);
   const mentionsMe = !isMine && mentionsUser(body, me);
+  const time = !status ? formatMessageTime(message.createdAt) : '';
 
   return (
     <View>
@@ -127,6 +129,17 @@ export default function MessageBubble({
             mentionMeStyle={styles.mentionMe}
             highlightStyle={styles.highlight}
           />
+          {!!time && (
+            <Text
+              style={[
+                styles.time,
+                isMine && !bigEmoji && styles.myTime,
+                bigEmoji && styles.emojiTime,
+              ]}
+            >
+              {time}
+            </Text>
+          )}
         </Pressable>
       </View>
 
@@ -307,5 +320,20 @@ const makeStyles = (colors) =>
     },
     myText: {
       color: colors.onPrimary,
+    },
+    time: {
+      alignSelf: 'flex-end',
+      color: colors.textMuted,
+      fontSize: 10.5,
+      marginTop: 2,
+      marginBottom: -3,
+      marginRight: -4,
+    },
+    myTime: {
+      color: 'rgba(255,255,255,0.75)',
+    },
+    emojiTime: {
+      marginRight: 0,
+      marginBottom: 0,
     },
   });

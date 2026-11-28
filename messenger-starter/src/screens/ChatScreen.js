@@ -22,6 +22,7 @@ import ConnectionBanner from '../components/ConnectionBanner';
 import JumpToLatestButton from '../components/JumpToLatestButton';
 import MessageActionsSheet from '../components/MessageActionsSheet';
 import MessageBubble from '../components/MessageBubble';
+import DayDivider from '../components/DayDivider';
 import NewMessagesDivider from '../components/NewMessagesDivider';
 import SearchBar from '../components/SearchBar';
 import Toast from '../components/Toast';
@@ -53,6 +54,7 @@ import {
 } from '../utils/reply';
 import { mentionsUser } from '../utils/richText';
 import { useThemedStyles } from '../theme';
+import { formatDayLabel, isSameDay } from '../utils/time';
 
 // How close (in px) to the bottom still counts as "reading the latest".
 const NEAR_BOTTOM_PX = 80;
@@ -427,8 +429,21 @@ export default function ChatScreen({
       messageKey(message, i) === dividerKey;
     const showDivider = isDividerAt(item, index);
     const dividerBelow = isDividerAt(next, index + 1);
+    // Unsent messages have no server time yet; they belong to today.
+    const dayOf = (message) =>
+      message.createdAt ?? (message.localId ? Date.now() : null);
+    const day = dayOf(item);
+    const startsDay = (message, before) => {
+      const at = dayOf(message);
+      if (at == null) return false;
+      const prevAt = before ? dayOf(before) : null;
+      return prevAt == null || !isSameDay(prevAt, at);
+    };
+    const showDay = startsDay(item, prev);
+    const dayBelow = next != null && startsDay(next, item);
     return (
       <View>
+        {showDay && <DayDivider label={formatDayLabel(day)} />}
         {showDivider && <NewMessagesDivider />}
         <MessageBubble
           message={item}
@@ -436,10 +451,16 @@ export default function ChatScreen({
           members={members}
           isMine={isMine(item)}
           isFirstInGroup={
-            showDivider || !prev || senderOf(prev) !== senderOf(item)
+            showDay ||
+            showDivider ||
+            !prev ||
+            senderOf(prev) !== senderOf(item)
           }
           isLastInGroup={
-            dividerBelow || !next || senderOf(next) !== senderOf(item)
+            dayBelow ||
+            dividerBelow ||
+            !next ||
+            senderOf(next) !== senderOf(item)
           }
           onRetry={() => retry(item.localId)}
           onDiscard={() => discard(item.localId)}

@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Avatar from './Avatar';
 import { makeSnippet } from '../utils/reply';
+import { formatFullTime } from '../utils/time';
 import { useThemedStyles } from '../theme';
 
 /**
@@ -38,6 +39,11 @@ export default function MessageActionsSheet({ message, actions, onClose }) {
                 <Text style={styles.previewBody} numberOfLines={2}>
                   {makeSnippet(message.text)}
                 </Text>
+                {!!message.createdAt && (
+                  <Text style={styles.previewTime}>
+                    {formatFullTime(message.createdAt)}
+                  </Text>
+                )}
               </View>
             </View>
 
@@ -111,6 +117,11 @@ const makeStyles = (colors) =>
       color: colors.text,
       fontSize: 14,
       marginTop: 2,
+    },
+    previewTime: {
+      color: colors.textMuted,
+      fontSize: 12,
+      marginTop: 4,
     },
     action: {
       flexDirection: 'row',
