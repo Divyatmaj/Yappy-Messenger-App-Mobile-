@@ -26,6 +26,15 @@ export function subscribeReadMarks(listener) {
   return () => listeners.delete(listener);
 }
 
+/** Makes the chat show as unread again until you next open it. */
+export function markChatUnread(chat) {
+  const at = chat.lastMessage?.createdAt;
+  if (!marks || !at) return;
+  marks = { ...marks, [chat.id]: at - 1 };
+  save(KEYS.readMarks, marks);
+  listeners.forEach((listener) => listener(marks));
+}
+
 /** Whether the chat's last message is from someone else and unseen. */
 export function isChatUnread(chat, uid, readMarks) {
   const last = chat.lastMessage;

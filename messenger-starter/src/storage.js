@@ -14,6 +14,8 @@ export const KEYS = {
   // { [chatId]: millis of the newest message you've seen }
   readMarks: 'readMarks',
   chatList: 'chatList',
+  // [chatId, …] of pinned chats, most recently pinned first.
+  pinnedChats: 'pinnedChats',
 };
 
 /** Storage key for a per-chat value, e.g. chatKey(KEYS.lastRead, id). */

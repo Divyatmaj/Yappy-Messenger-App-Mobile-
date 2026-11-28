@@ -1,9 +1,19 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Avatar from './Avatar';
+import HighlightedText from './HighlightedText';
 import { formatChatTime } from '../utils/time';
 import { useThemedStyles } from '../theme';
 
-export default function ChatListItem({ chat, title, uid, unread, onPress }) {
+export default function ChatListItem({
+  chat,
+  title,
+  uid,
+  unread,
+  pinned = false,
+  query = '',
+  onPress,
+  onLongPress,
+}) {
   const { styles } = useThemedStyles(makeStyles);
   const last = chat.lastMessage;
   const isGroup = chat.type === 'group';
@@ -19,8 +29,13 @@ export default function ChatListItem({ chat, title, uid, unread, onPress }) {
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={300}
       accessibilityRole="button"
-      accessibilityLabel={`${title}${unread ? ', unread messages' : ''}`}
+      accessibilityLabel={`${title}${pinned ? ', pinned' : ''}${
+        unread ? ', unread messages' : ''
+      }`}
+      accessibilityHint="Long press for pin and read options"
     >
       <Avatar name={title} size={50} group={isGroup} />
       <View style={styles.body}>
@@ -29,7 +44,11 @@ export default function ChatListItem({ chat, title, uid, unread, onPress }) {
             style={[styles.title, unread && styles.unreadText]}
             numberOfLines={1}
           >
-            {title}
+            <HighlightedText
+              text={title}
+              query={query}
+              highlightStyle={styles.highlight}
+            />
           </Text>
           <Text style={[styles.time, unread && styles.unreadTime]}>
             {formatChatTime(last?.createdAt ?? chat.updatedAt)}
@@ -40,8 +59,13 @@ export default function ChatListItem({ chat, title, uid, unread, onPress }) {
             style={[styles.preview, unread && styles.unreadPreview]}
             numberOfLines={1}
           >
-            {preview}
+            <HighlightedText
+              text={preview}
+              query={query}
+              highlightStyle={styles.highlight}
+            />
           </Text>
+          {pinned && <Text style={styles.pin}>📌</Text>}
           {unread && <View style={styles.dot} />}
         </View>
       </View>
@@ -104,6 +128,15 @@ const makeStyles = (colors) =>
     unreadPreview: {
       color: colors.text,
       fontWeight: '500',
+    },
+    pin: {
+      fontSize: 12,
+      marginLeft: 8,
+      opacity: 0.8,
+    },
+    highlight: {
+      backgroundColor: colors.highlight,
+      color: colors.onHighlight,
     },
     dot: {
       width: 10,
