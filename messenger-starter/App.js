@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, View } from 'react-native';
+import { View } from 'react-native';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+} from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ChatScreen from './src/screens/ChatScreen';
 import ChatsScreen from './src/screens/ChatsScreen';
@@ -12,6 +18,29 @@ import { SessionContext } from './src/session';
 import { KEYS, load, save } from './src/storage';
 import { ThemeProvider, useTheme } from './src/theme';
 
+/**
+ * Screens, and the params each one receives through `route.params`:
+ *   Welcome  – pick a display name (shown until you have one)
+ *   Chats    – list of your conversations
+ *   Chat     – { chatId, chat? }  one conversation; `chat` is the list's
+ *              copy, shown instantly while the live one loads
+ *   NewChat  – start a direct message or create a group
+ */
+const Stack = createNativeStackNavigator();
+
+// yappy://chat/<chatId> opens a chat directly (used by notifications).
+const linking = {
+  prefixes: ['yappy://'],
+  config: {
+    initialRouteName: 'Chats',
+    screens: {
+      Chats: 'chats',
+      Chat: 'chat/:chatId',
+      NewChat: 'new',
+    },
+  },
+};
+
 export default function App() {
   return (
     <SafeAreaProvider>
@@ -23,20 +52,26 @@ export default function App() {
 }
 
 function Root() {
-  const { colors, ready: themeReady } = useTheme();
+  const { colors, isDark, ready: themeReady } = useTheme();
   // undefined = still reading storage, null = no name chosen yet.
   const [me, setMe] = useState(undefined);
   const [lastName, setLastName] = useState('');
   const [uid, setUid] = useState(null);
   const [problem, setProblem] = useState(null);
-  // Which screen is showing: the chat list, one chat, or "new chat".
-  const [route, setRoute] = useState({ name: 'chats' });
+  // The screen stack from last time, so reopening the app after Android
+  // closed it in the background brings you back to the same chat.
+  const [navState, setNavState] = useState(undefined);
+  const [navReady, setNavReady] = useState(false);
 
   useEffect(() => {
-    load(KEYS.displayName).then((saved) => {
-      setMe(saved || null);
-      if (saved) setLastName(saved);
-    });
+    Promise.all([load(KEYS.displayName), load(KEYS.navigationState)]).then(
+      ([saved, savedNav]) => {
+        setMe(saved || null);
+        if (saved) setLastName(saved);
+        setNavState(savedNav ?? undefined);
+        setNavReady(true);
+      },
+    );
   }, []);
 
   // Sign in, publish your profile and join the public group.
@@ -62,71 +97,71 @@ function Root() {
     };
   }, [me]);
 
-  const join = (name) => {
+  const join = useCallback((name) => {
     setMe(name);
     setLastName(name);
     save(KEYS.displayName, name);
-  };
+  }, []);
 
   // The saved name is kept until a new one is chosen, so closing the app
   // on the welcome screen still brings you back as before.
   const changeName = useCallback(() => setMe(null), []);
 
-  const openChat = useCallback(
-    (chat) => setRoute({ name: 'chat', chatId: chat.id, chat }),
-    [],
-  );
-  const goHome = useCallback(() => setRoute({ name: 'chats' }), []);
-  const startNewChat = useCallback(() => setRoute({ name: 'new' }), []);
-
-  // Android back button: from a chat, go back to the chat list.
-  // (The new-chat screen handles its own steps.)
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      () => {
-        if (route.name === 'chats' || route.name === 'new') return false;
-        goHome();
-        return true;
-      },
-    );
-    return () => subscription.remove();
-  }, [route.name, goHome]);
-
   const session = useMemo(
-    () => ({ me, uid, changeName }),
-    [me, uid, changeName],
+    () => ({ me, uid, problem, changeName }),
+    [me, uid, problem, changeName],
   );
 
-  if (me === undefined || !themeReady) {
+  const navTheme = useMemo(() => {
+    const base = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: colors.primary,
+        background: colors.background,
+        card: colors.header,
+        text: colors.textStrong,
+        border: colors.border,
+      },
+    };
+  }, [isDark, colors]);
+
+  if (me === undefined || !navReady || !themeReady) {
     // Brief blank frame in the header color while storage is read.
     return <View style={{ flex: 1, backgroundColor: colors.header }} />;
-  }
-
-  if (!me) {
-    return <WelcomeScreen initialName={lastName} onJoin={join} />;
   }
 
   return (
     <SessionContext.Provider value={session}>
       <UsersProvider enabled={!!uid}>
-        {route.name === 'chat' ? (
-          <ChatScreen
-            key={route.chatId}
-            chatId={route.chatId}
-            initialChat={route.chat}
-            onBack={goHome}
-            onOpenChat={openChat}
-          />
-        ) : route.name === 'new' ? (
-          <NewChatScreen onBack={goHome} onOpenChat={openChat} />
-        ) : (
-          <ChatsScreen
-            problem={problem}
-            onOpenChat={openChat}
-            onNewChat={startNewChat}
-          />
-        )}
+        <NavigationContainer
+          theme={navTheme}
+          linking={linking}
+          initialState={me ? navState : undefined}
+          onStateChange={(state) => save(KEYS.navigationState, state)}
+        >
+          <Stack.Navigator
+            screenOptions={{
+              // Each screen draws its own header in the app's style.
+              headerShown: false,
+              animation: 'slide_from_right',
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          >
+            {me ? (
+              <>
+                <Stack.Screen name="Chats" component={ChatsScreen} />
+                <Stack.Screen name="Chat" component={ChatScreen} />
+                <Stack.Screen name="NewChat" component={NewChatScreen} />
+              </>
+            ) : (
+              <Stack.Screen name="Welcome">
+                {() => <WelcomeScreen initialName={lastName} onJoin={join} />}
+              </Stack.Screen>
+            )}
+          </Stack.Navigator>
+        </NavigationContainer>
       </UsersProvider>
     </SessionContext.Provider>
   );

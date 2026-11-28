@@ -16,6 +16,8 @@ export const KEYS = {
   chatList: 'chatList',
   // [chatId, …] of pinned chats, most recently pinned first.
   pinnedChats: 'pinnedChats',
+  // React Navigation's screen stack, restored when the app reopens.
+  navigationState: 'navigationState',
 };
 
 /** Storage key for a per-chat value, e.g. chatKey(KEYS.lastRead, id). */

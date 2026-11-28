@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  BackHandler,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { usePreventRemove } from '@react-navigation/native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -32,7 +32,7 @@ const MAX_GROUP_NAME = 40;
  * Start a conversation: tap a person for a one-to-one chat, or tap
  * "New group", pick people and give the group a name.
  */
-export default function NewChatScreen({ onBack, onOpenChat }) {
+export default function NewChatScreen({ navigation }) {
   const { styles, colors } = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { uid } = useSession();
@@ -49,6 +49,10 @@ export default function NewChatScreen({ onBack, onOpenChat }) {
     [users, uid],
   );
   const selectedPeople = people.filter((p) => selected.has(p.uid));
+
+  // The new chat replaces this screen, so back goes to the chat list.
+  const onOpenChat = (chat) =>
+    navigation.replace('Chat', { chatId: chat.id, chat });
 
   const run = async (action) => {
     setBusy(true);
@@ -74,22 +78,15 @@ export default function NewChatScreen({ onBack, onOpenChat }) {
       return next;
     });
 
-  const back = () => {
-    if (step === 'name') setStep('pick');
-    else if (step === 'pick') setStep('direct');
-    else onBack();
-  };
+  const stepBack = () => setStep(step === 'name' ? 'pick' : 'direct');
+  const back = () => (step === 'direct' ? navigation.goBack() : stepBack());
 
-  // Android back button steps back through the group flow.
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      () => {
-        back();
-        return true;
-      },
-    );
-    return () => subscription.remove();
+  // Mid-way through making a group, Android back (or the back gesture)
+  // steps back through the flow instead of leaving the screen. Opening
+  // the finished chat (a replace) is always allowed through.
+  usePreventRemove(step !== 'direct', ({ data }) => {
+    if (data.action.type === 'REPLACE') navigation.dispatch(data.action);
+    else stepBack();
   });
 
   const title = {

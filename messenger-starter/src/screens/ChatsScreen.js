@@ -38,13 +38,9 @@ let toastCounter = 0;
  * Home screen: every conversation you're in, pinned chats first, then
  * most recent first. Search filters by chat name and last message.
  */
-export default function ChatsScreen({
-  problem: sessionProblem,
-  onOpenChat,
-  onNewChat,
-}) {
+export default function ChatsScreen({ navigation }) {
   const { styles, colors } = useThemedStyles(makeStyles);
-  const { me, uid } = useSession();
+  const { me, uid, problem: sessionProblem } = useSession();
   const { usersById } = useUsers();
   const { chats, problem: chatsProblem } = useMyChats(uid);
   const [readMarks, setReadMarks] = useState(null);
@@ -74,6 +70,11 @@ export default function ChatsScreen({
         chat.lastMessage?.user?.toLowerCase().includes(query),
     );
   }, [chats, pinned, uid, usersById, query]);
+
+  // The list's copy of the chat goes along so the chat opens instantly.
+  const onOpenChat = (chat) =>
+    navigation.navigate('Chat', { chatId: chat.id, chat });
+  const onNewChat = () => navigation.navigate('NewChat');
 
   const showToast = (text) => setToast({ id: ++toastCounter, text });
 

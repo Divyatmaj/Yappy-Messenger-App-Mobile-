@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
+import { usePreventRemove } from '@react-navigation/native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -75,12 +76,19 @@ function matchesQuery(message, q) {
   );
 }
 
-export default function ChatScreen({
-  chatId,
-  initialChat,
-  onBack,
-  onOpenChat,
-}) {
+export default function ChatScreen({ route, navigation }) {
+  const { chatId, chat: initialChat } = route.params;
+  // Opened from a notification there may be nothing underneath to go
+  // back to, so fall back to the chat list.
+  const onBack = useCallback(() => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate('Chats');
+  }, [navigation]);
+  // Opening another chat (e.g. a member's DM) stacks on top of this one.
+  const onOpenChat = useCallback(
+    (other) => navigation.push('Chat', { chatId: other.id, chat: other }),
+    [navigation],
+  );
   const { styles, colors } = useThemedStyles(makeStyles);
   const { me, uid, changeName } = useSession();
   const { users, usersById } = useUsers();
@@ -240,6 +248,10 @@ export default function ChatScreen({
     setSearching(false);
     setQuery('');
   };
+
+  // While searching, Android back (or the back gesture) closes the search
+  // instead of leaving the chat.
+  usePreventRemove(searching, closeSearch);
 
   // ---- Scroll position & jump to latest -----------------------------------
   const nearBottom = useRef(true);
