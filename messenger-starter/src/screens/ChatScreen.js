@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
-import { usePreventRemove } from '@react-navigation/native';
+import { useFocusEffect, usePreventRemove } from '@react-navigation/native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -46,6 +46,7 @@ import { useUsers } from '../hooks/useUsers';
 import { useSession } from '../session';
 import { messageKey } from '../api';
 import { pickPhoto } from '../media';
+import { dismissChatNotifications, setActiveChat } from '../notifications';
 import {
   longPressFeedback,
   successFeedback,
@@ -88,6 +89,16 @@ export default function ChatScreen({ route, navigation }) {
     if (navigation.canGoBack()) navigation.goBack();
     else navigation.navigate('Chats');
   }, [navigation]);
+  // While this chat is on screen, its notifications are suppressed and any
+  // already in the notification shade are cleared.
+  useFocusEffect(
+    useCallback(() => {
+      setActiveChat(chatId);
+      dismissChatNotifications(chatId);
+      return () => setActiveChat(null);
+    }, [chatId]),
+  );
+
   // Opening another chat (e.g. a member's DM) stacks on top of this one.
   const onOpenChat = useCallback(
     (other) => navigation.push('Chat', { chatId: other.id, chat: other }),

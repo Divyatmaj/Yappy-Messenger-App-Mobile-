@@ -18,6 +18,8 @@ export const KEYS = {
   pinnedChats: 'pinnedChats',
   // React Navigation's screen stack, restored when the app reopens.
   navigationState: 'navigationState',
+  // Which notification prompt you dismissed: 'ask' or 'blocked'.
+  notificationPrompt: 'notificationPrompt',
 };
 
 /** Storage key for a per-chat value, e.g. chatKey(KEYS.lastRead, id). */

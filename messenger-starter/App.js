@@ -13,8 +13,16 @@ import NewChatScreen from './src/screens/NewChatScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import { joinPublicGroup, saveProfile } from './src/chats';
 import { describeFirebaseError, ensureSignedIn } from './src/firebase';
-import { UsersProvider } from './src/hooks/useUsers';
-import { SessionContext } from './src/session';
+import { useMyChats } from './src/hooks/useChats';
+import useMessageAlerts from './src/hooks/useMessageAlerts';
+import { UsersProvider, useUsers } from './src/hooks/useUsers';
+import {
+  flushPendingNavigation,
+  navigationRef,
+  openChatScreen,
+} from './src/navigation';
+import { onNotificationOpened, setUpNotifications } from './src/notifications';
+import { SessionContext, useSession } from './src/session';
 import { KEYS, load, save } from './src/storage';
 import { ThemeProvider, useTheme } from './src/theme';
 
@@ -28,6 +36,8 @@ import { ThemeProvider, useTheme } from './src/theme';
  */
 const Stack = createNativeStackNavigator();
 
+setUpNotifications();
+
 // yappy://chat/<chatId> opens a chat directly (used by notifications).
 const linking = {
   prefixes: ['yappy://'],
@@ -40,6 +50,19 @@ const linking = {
     },
   },
 };
+
+/**
+ * Watches your chats for new messages to alert about, and opens the right
+ * chat when a notification is tapped. Renders nothing.
+ */
+function NotificationsBridge() {
+  const { me, uid } = useSession();
+  const { usersById } = useUsers();
+  const { chats } = useMyChats(uid);
+  useMessageAlerts(chats, uid, me, usersById);
+  useEffect(() => onNotificationOpened(openChatScreen), []);
+  return null;
+}
 
 export default function App() {
   return (
@@ -135,7 +158,10 @@ function Root() {
   return (
     <SessionContext.Provider value={session}>
       <UsersProvider enabled={!!uid}>
+        {me && <NotificationsBridge />}
         <NavigationContainer
+          ref={navigationRef}
+          onReady={flushPendingNavigation}
           theme={navTheme}
           linking={linking}
           initialState={me ? navState : undefined}
@@ -152,7 +178,13 @@ function Root() {
             {me ? (
               <>
                 <Stack.Screen name="Chats" component={ChatsScreen} />
-                <Stack.Screen name="Chat" component={ChatScreen} />
+                <Stack.Screen
+                  name="Chat"
+                  component={ChatScreen}
+                  // One screen per chat: opening a chat that's already in
+                  // the stack goes back to it instead of stacking a copy.
+                  getId={({ params }) => params?.chatId}
+                />
                 <Stack.Screen name="NewChat" component={NewChatScreen} />
               </>
             ) : (

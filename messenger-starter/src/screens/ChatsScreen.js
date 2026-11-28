@@ -16,6 +16,7 @@ import {
 
 import ChatActionsSheet from '../components/ChatActionsSheet';
 import ChatListItem from '../components/ChatListItem';
+import NotificationsPrompt from '../components/NotificationsPrompt';
 import SettingsSheet from '../components/SettingsSheet';
 import Toast from '../components/Toast';
 import { chatTitle } from '../chats';
@@ -166,30 +167,33 @@ export default function ChatsScreen({ navigation }) {
             keyExtractor={(row) => row.chat.id}
             keyboardShouldPersistTaps="handled"
             ListHeaderComponent={
-              chats.length > 0 ? (
-                <View style={styles.searchWrap}>
-                  <Text style={styles.searchIcon}>🔍</Text>
-                  <TextInput
-                    style={styles.search}
-                    value={search}
-                    onChangeText={setSearch}
-                    placeholder="Search chats"
-                    placeholderTextColor={colors.textMuted}
-                    autoCorrect={false}
-                    returnKeyType="search"
-                  />
-                  {search.length > 0 && (
-                    <Pressable
-                      onPress={() => setSearch('')}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel="Clear search"
-                    >
-                      <Text style={styles.clear}>✕</Text>
-                    </Pressable>
-                  )}
-                </View>
-              ) : null
+              <>
+                <NotificationsPrompt />
+                {chats.length > 0 && (
+                  <View style={styles.searchWrap}>
+                    <Text style={styles.searchIcon}>🔍</Text>
+                    <TextInput
+                      style={styles.search}
+                      value={search}
+                      onChangeText={setSearch}
+                      placeholder="Search chats"
+                      placeholderTextColor={colors.textMuted}
+                      autoCorrect={false}
+                      returnKeyType="search"
+                    />
+                    {search.length > 0 && (
+                      <Pressable
+                        onPress={() => setSearch('')}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel="Clear search"
+                      >
+                        <Text style={styles.clear}>✕</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                )}
+              </>
             }
             renderItem={({ item }) => (
               <ChatListItem
