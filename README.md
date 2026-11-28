@@ -1,10 +1,51 @@
+<div align="center">
+
+<img src="messenger-starter/assets/icon.png" alt="Yappy icon" width="96" height="96" />
+
 # Yappy Messenger
 
-A group messaging mobile app built with Expo, React Native and Firebase. Pick a display name and chat in real time in direct messages and groups, starting with the public Scalar group. You can send photos, get notified about new messages, and use a polished light or dark UI.
+**Real-time chat for Android, built with Expo, React Native and Firebase.**<br/>
+Direct messages and groups, photos, notifications and offline support, all without running a server.
 
-## Features
+![Expo SDK 58](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo&logoColor=white)
+![React Native 0.88](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react&logoColor=black)
+![Firebase](https://img.shields.io/badge/Firebase-Firestore%20%2B%20FCM-FFCA28?logo=firebase&logoColor=black)
+![React Navigation 7](https://img.shields.io/badge/React%20Navigation-7-6B52AE)
+![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
 
-### Chats and navigation
+[Features](#-features) · [Getting started](#-getting-started) · [Firebase setup](#-firebase-setup) · [Push build](#-push-while-the-app-is-closed) · [Rubric checklist](#-course-rubric-checklist)
+
+</div>
+
+---
+
+## 👀 At a glance
+
+| | |
+| --- | --- |
+| 💬 **Chats** | DMs, groups and a public *Scalar* group, with search, pins and unread dots |
+| ⚡ **Real-time** | Live Firestore listeners; messages go 🕓 sending → ✓ sent, with Retry if they fail |
+| 📷 **Photos** | Camera or gallery, permission-aware, preview with caption before sending |
+| 🔔 **Notifications** | In-app and push alerts that open the right chat, with an All / Mentions / Off setting |
+| 📴 **Offline** | Cached chats and messages, queued sends, reopens on the screen you left |
+| 🌗 **Themes** | Light, dark or follow the system |
+
+## 📑 Contents
+
+- [Features](#-features)
+- [Tech stack](#-tech-stack)
+- [Project structure](#-project-structure)
+- [Getting started](#-getting-started)
+- [Firebase setup](#-firebase-setup)
+- [Saved on the device](#-saved-on-the-device)
+- [How it works](#-how-it-works)
+- [Course rubric checklist](#-course-rubric-checklist)
+- [Push while the app is closed](#-push-while-the-app-is-closed)
+- [Troubleshooting](#-troubleshooting)
+
+## ✨ Features
+
+### 🗂️ Chats and navigation
 
 - **Chats home screen** – a WhatsApp-style list of every conversation you're in, showing the last message, the time and an unread dot
 - **Search chats** – filter the list by chat name, last message or sender, with highlighted matches
@@ -15,7 +56,7 @@ A group messaging mobile app built with Expo, React Native and Firebase. Pick a 
 - **Real screens and navigation** – a React Navigation native stack (Chats → Chat / New chat). Data is passed through `route.params`. The Android back button and the back gesture work everywhere, and close the search or step back through group creation first
 - **Comes back where you left off** – if Android closes the app in the background, it reopens on the same screen
 
-### Messaging
+### 💬 Messaging
 
 - **Polished chat UI** – your messages on the right, others' on the left with per-user avatar colors, grouped consecutive messages and auto-scroll to the latest message
 - **Timestamps and day separators** – each bubble shows its time, and *Today*, *Yesterday*, weekday or date labels separate days. Long-press a message to see the full date
@@ -27,7 +68,7 @@ A group messaging mobile app built with Expo, React Native and Firebase. Pick a 
 - **Rich text** – links are tappable and open in the browser. Messages of 1–3 emoji are shown large without a bubble
 - Multiline input with a 2,000-character limit and counter
 
-### Staying up to date
+### 🔔 Staying up to date
 
 - **Notifications** – get an alert when a message arrives in a chat you're not looking at, with a separate Android channel for @mentions. Tapping it opens that chat. There's no alert for the chat already on screen, and opening a chat clears its notifications
 - **Unread tracking** – remembers the last message you saw. Next time, a *New messages* divider marks where you left off and the chat opens there
@@ -37,7 +78,7 @@ A group messaging mobile app built with Expo, React Native and Firebase. Pick a 
 - **Real-time sync** – messages arrive instantly through Firestore listeners, with no polling
 - **Connection awareness** – offline banner with manual retry, setup hints when Firebase isn't configured, loading and empty states
 
-### Personalization and device
+### 🎨 Personalization and device
 
 - **Remembers you** – your display name, theme, chat list, pins, open screen and the latest 200 messages of each chat are saved on the device, so the app opens instantly and works offline
 - **Dark mode** – follow the system theme or force light or dark from Settings (⚙︎ on the Chats screen)
@@ -45,7 +86,7 @@ A group messaging mobile app built with Expo, React Native and Firebase. Pick a 
 - **Battery friendly** – Firestore listeners pause while the app is in the background and resume as soon as you return
 - Keyboard-aware, safe-area-aware layout on iOS and Android
 
-## Tech Stack
+## 🧰 Tech stack
 
 - [Expo](https://expo.dev/) SDK 58
 - [React Native](https://reactnative.dev/) 0.88 with React 19
@@ -57,9 +98,12 @@ A group messaging mobile app built with Expo, React Native and Firebase. Pick a 
 - `@react-native-async-storage/async-storage` – on-device persistence
 - `react-native-safe-area-context`, `expo-status-bar`, `expo-clipboard`, `expo-haptics`
 
-Everything above works in **Expo Go**. Only *remote* push notifications, which arrive while the app is closed, need an EAS build (see [Push while the app is closed](#push-while-the-app-is-closed)). Those also use `expo-device` and `expo-constants`.
+Everything above works in **Expo Go**. Only *remote* push notifications, which arrive while the app is closed, need an EAS build (see [Push while the app is closed](#-push-while-the-app-is-closed)). Those also use `expo-device` and `expo-constants`.
 
-## Project Structure
+## 📁 Project structure
+
+<details>
+<summary><b>Show the file tree</b></summary>
 
 ```text
 Messenger/
@@ -133,13 +177,15 @@ Messenger/
             └── Toast.js               # Floating notices and message alerts
 ```
 
-## Prerequisites
+</details>
+
+## ✅ Prerequisites
 
 - Node.js and npm
 - Expo CLI through the project scripts
 - Expo Go on a physical device, or an Android/iOS emulator
 
-## Getting Started
+## 🚀 Getting started
 
 From the project directory:
 
@@ -157,9 +203,12 @@ npm run ios
 npm run web
 ```
 
+> [!TIP]
+> Scan the QR code with **Expo Go** to try everything except push notifications that arrive while the app is closed. Those need the [Android build](#-push-while-the-app-is-closed).
+
 `npm run ios` requires macOS with Xcode configured. The Android command requires an Android emulator or a connected device. On web, the camera and notifications aren't available; choosing a photo from files still works.
 
-## Firebase setup
+## 🔥 Firebase setup
 
 Chats and messages are stored in **Cloud Firestore**, and every device signs in with **Firebase Anonymous Authentication**. Everything runs on the free **Spark** plan, with no server to run.
 
@@ -171,7 +220,7 @@ Chats and messages are stored in **Cloud Firestore**, and every device signs in 
 
 Until steps 2–5 are done, the app shows a *Setup needed* message saying what is missing.
 
-### Data model
+### 🗃️ Data model
 
 | Path | Fields |
 | --- | --- |
@@ -192,9 +241,10 @@ The app loads your chats plus the latest 200 messages of the open chat. On the S
 - Messages can't be edited or deleted, and timestamps must come from the server.
 - A photo must be a base64 string of at most 300,000 characters with whole-number dimensions.
 
-**After changing the rules file, paste it into the console again and click Publish.**
+> [!IMPORTANT]
+> After changing the rules file, paste it into the console again and click **Publish**.
 
-### Photos: local file vs. what is saved
+### 🖼️ Photos: local file vs. what is saved
 
 Firebase Storage requires the paid Blaze plan, so photos are stored **inside the message** in Firestore. `src/media.js` keeps two kinds of reference apart:
 
@@ -205,7 +255,7 @@ Firebase Storage requires the paid Blaze plan, so photos are stored **inside the
 
 Photos are resized until they fit under the limit, and the shrunk version is kept, so **Retry** doesn't process the photo again. They're left out of the on-device message cache to keep AsyncStorage small. Offline, a cached photo shows *Photo loads when online*.
 
-### Permissions
+### 🔐 Permissions
 
 | Feature | When it's asked | If you say no |
 | --- | --- | --- |
@@ -214,7 +264,7 @@ Photos are resized until they fit under the limit, and the shrunk version is kep
 
 The texts Android shows are set in `app.json`, via the `expo-image-picker` plugin. They're used in EAS builds; Expo Go shows its own wording.
 
-### Text conventions
+### ✍️ Text conventions
 
 Each message stores its content in `text`, so replies and mentions are written into the text in a form that still reads naturally anywhere:
 
@@ -224,7 +274,7 @@ Each message stores its content in `text`, so replies and mentions are written i
 | Mention | `@` followed by a member's display name, e.g. `@Alex Smith` |
 | Link | Any `https://…`, `http://…` or `www.…` address |
 
-## Saved on the device
+## 💾 Saved on the device
 
 Everything is stored with AsyncStorage as JSON under the `@yappy/` prefix (see `src/storage.js`):
 
@@ -243,7 +293,7 @@ Everything is stored with AsyncStorage as JSON under the `@yappy/` prefix (see `
 
 Tapping **Change** next to your name, or **Change display name** in Settings, returns to the welcome screen. The saved name is replaced only when you join with a new one.
 
-## How It Works
+## ⚙️ How it works
 
 1. **Welcome:** on first launch you choose a display name. The app signs in anonymously, saves your profile to the people directory and joins you to the Scalar group. Until you have a name, the navigator only contains the Welcome screen. After that, it contains **Chats**, **Chat** and **New chat**.
 2. **Navigation:**
@@ -264,20 +314,20 @@ Tapping **Change** next to your name, or **Change display name** in Settings, re
 7. **Reading:** your messages (matched by uid) appear on the right. If you've scrolled up, new messages don't move the list; the jump-to-latest button shows how many arrived. Unread messages from others start below a *New messages* divider on your next visit.
 8. **Message tools:** long-press a message to reply or copy it. Type `@` to mention a member. In a chat, tap 🔍 to search or the header for chat info. On the Chats screen, search, long-press a chat to pin it, or tap ⚙︎ for Settings.
 
-## Course rubric checklist
+## 🎓 Course rubric checklist
 
 Where to find the evidence for each criterion:
 
 | Criterion | Evidence |
 | --- | --- |
-| 1. Native UI and app state | All UI uses `View` / `Text` / `Image` / `Pressable` / `TextInput`. `useAppActive` pauses listeners in the background. The `navigationState` restore reopens the same screen after Android closes the app |
-| 2. Navigation | `App.js` (native stack, `getId`, linking). `navigation.navigate` / `push` / `replace` with `route.params` in the screens. `usePreventRemove` for back handling in `ChatScreen` and `NewChatScreen` |
-| 3. Data layer | Firestore listeners with loading and error states (`useMessages`, `useChats`). `FlatList` for chats, messages and people. JSON AsyncStorage in `storage.js` (see [Saved on the device](#saved-on-the-device)) |
-| 4. Real-time UX | Sent/received alignment, bubbles at most 78% wide, input kept above the keyboard. 🕓 sending → ✓ sent → failed + Retry. Push vs. polling is explained in `notifications.js` and in step 3 above |
-| 5. Permissions and media | `media.js` (ask at the moment of use; granted, denied, blocked and revoked are all handled), `PhotoPreview.js` (preview before sending), local `uri` vs. saved `image.data` |
-| 6. Notifications and failures | `notifications.js`, `useMessageAlerts.js`, `NotificationsPrompt.js`. Tapping opens the right chat, and there's no alert for the chat you're viewing. Failure handling: Retry, offline banner and queue, cache, duplicate-free alerts |
+| ✅ 1. Native UI and app state | All UI uses `View` / `Text` / `Image` / `Pressable` / `TextInput`. `useAppActive` pauses listeners in the background. The `navigationState` restore reopens the same screen after Android closes the app |
+| ✅ 2. Navigation | `App.js` (native stack, `getId`, linking). `navigation.navigate` / `push` / `replace` with `route.params` in the screens. `usePreventRemove` for back handling in `ChatScreen` and `NewChatScreen` |
+| ✅ 3. Data layer | Firestore listeners with loading and error states (`useMessages`, `useChats`). `FlatList` for chats, messages and people. JSON AsyncStorage in `storage.js` (see [Saved on the device](#-saved-on-the-device)) |
+| ✅ 4. Real-time UX | Sent/received alignment, bubbles at most 78% wide, input kept above the keyboard. 🕓 sending → ✓ sent → failed + Retry. Push vs. polling is explained in `notifications.js` and in step 3 above |
+| ✅ 5. Permissions and media | `media.js` (ask at the moment of use; granted, denied, blocked and revoked are all handled), `PhotoPreview.js` (preview before sending), local `uri` vs. saved `image.data` |
+| ✅ 6. Notifications and failures | `notifications.js`, `useMessageAlerts.js`, `NotificationsPrompt.js`. Tapping opens the right chat, and there's no alert for the chat you're viewing. Failure handling: Retry, offline banner and queue, cache, duplicate-free alerts |
 
-## Push while the app is closed
+## 📲 Push while the app is closed
 
 Local notifications only work while Yappy is open. For alerts when it's **closed**, Yappy uses remote push through **Expo Notifications**. Expo hands the push to **Firebase Cloud Messaging (FCM)**, and the app is built with **EAS**. There's still no server of our own (`src/push.js`):
 
@@ -288,7 +338,7 @@ Local notifications only work while Yappy is open. For alerts when it's **closed
 
 **Settings → Notifications** (*All*, *Mentions*, *Off*) applies to both local and remote alerts.
 
-### Making the Android build (one time)
+### 🏗️ Making the Android build (one time)
 
 Expo Go can't receive remote push on Android, so install your own build:
 
@@ -305,13 +355,15 @@ Expo Go can't receive remote push on Android, so install your own build:
    ```
 4. Open the link EAS prints on your Android phone, install the APK, open Yappy and tap **Turn on** for notifications.
 
-`google-services.json` (the Firebase Android app config) is committed and linked in `app.json`. It isn't secret. The service-account key is.
+> [!IMPORTANT]
+> `google-services.json` (the Firebase Android app config) is committed and linked in `app.json`. It isn't secret. The **service-account key is**: never commit it.
 
-**Security note:** any signed-in user can read push tokens, because senders need them. That's fine for a class project. A production app would send pushes from a trusted server (e.g. Cloud Functions on the Blaze plan) instead.
+> [!NOTE]
+> **Security note:** any signed-in user can read push tokens, because senders need them. That's fine for a class project. A production app would send pushes from a trusted server (e.g. Cloud Functions on the Blaze plan) instead.
 
-## Troubleshooting
+## 🛠️ Troubleshooting
 
-- **"Setup needed" in the app:** the message says which Firebase step is missing (config, Anonymous sign-in or rules). See [Firebase setup](#firebase-setup).
+- **"Setup needed" in the app:** the message says which Firebase step is missing (config, Anonymous sign-in or rules). See [Firebase setup](#-firebase-setup).
 - **"Offline · showing saved messages" never goes away:** the device can't reach Firestore. Check its internet connection and tap **Retry now**.
 - **Messages or photos show *Not sent*:** Firestore rejected the write. Make sure the latest `firestore.rules` is published (photo messages need the current version) and the display name is 1–40 characters.
 - **No notifications:** check that notifications are allowed for Expo Go or Yappy in Android Settings, and that you're not viewing that chat. In Expo Go, a warning that remote push isn't supported is expected; local notifications still work.
@@ -319,6 +371,12 @@ Expo Go can't receive remote push on Android, so install your own build:
 - **Start fresh:** clear the app's data (or Expo Go's data) to remove the saved name, theme, cache, pins and read position. The next launch signs in as a new anonymous user.
 - **iOS build issues:** run CocoaPods installation from `messenger-starter/ios` if the native build setup requires it.
 
-## License
+## 📄 License
 
 This project does not currently declare a license.
+
+---
+
+<div align="center">
+<sub>Made with Expo, React Native and Firebase for the Mobile Application Development course.</sub>
+</div>

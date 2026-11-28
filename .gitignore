@@ -40,3 +40,5 @@ yarn-error.*
 *service-account*.json
 *service_account*.json
 *serviceAccount*.json
+*private_key*.json
+*private-key*.json
