@@ -38,9 +38,16 @@ export function makeSnippet(text = '') {
     : flat;
 }
 
+/** One-line preview of any message; photos without a caption → "📷 Photo". */
+export function messageSnippet(message) {
+  const snippet = makeSnippet(message?.text ?? '');
+  if (!message?.image) return snippet;
+  return snippet ? `📷 ${snippet}` : '📷 Photo';
+}
+
 /** Builds the text to send when replying to `target` with `body`. */
 export function composeReply(target, body) {
-  return `${QUOTE_PREFIX}${target.user}: ${makeSnippet(target.text)}\n${body}`;
+  return `${QUOTE_PREFIX}${target.user}: ${messageSnippet(target)}\n${body}`;
 }
 
 /** Whether `message` is the one `quote` refers to. */

@@ -28,6 +28,16 @@
         "projectId": "5c39d969-4f8f-43d7-81c8-bb9170f8aa63"
       }
     },
-    "owner": "divyatmaj"
+    "owner": "divyatmaj",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Yappy opens your photos only when you choose one to send in a chat.",
+          "cameraPermission": "Yappy uses the camera only when you choose to take a photo to send in a chat.",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }

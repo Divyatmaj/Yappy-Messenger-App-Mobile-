@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import MentionSuggestions from './MentionSuggestions';
-import { makeSnippet } from '../utils/reply';
+import { messageSnippet } from '../utils/reply';
 import { findMentionQuery, suggestMembers } from '../utils/richText';
 import { useThemedStyles, radius } from '../theme';
 
@@ -11,6 +11,7 @@ export default function Composer({
   value,
   onChangeText,
   onSend,
+  onAttach,
   placeholder,
   me,
   onChangeName,
@@ -54,7 +55,7 @@ export default function Composer({
               </Text>
             </Text>
             <Text style={styles.replySnippet} numberOfLines={1}>
-              {makeSnippet(replyTo.text)}
+              {messageSnippet(replyTo)}
             </Text>
           </View>
           <Pressable
@@ -72,6 +73,20 @@ export default function Composer({
       <MentionSuggestions names={suggestions} onPick={pickMention} />
 
       <View style={styles.inputRow}>
+        {onAttach && (
+          <Pressable
+            style={({ pressed }) => [
+              styles.attach,
+              pressed && styles.attachPressed,
+            ]}
+            onPress={onAttach}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel="Send a photo"
+          >
+            <Text style={styles.attachText}>📷</Text>
+          </Pressable>
+        )}
         <TextInput
           ref={inputRef}
           style={styles.input}
@@ -189,6 +204,21 @@ const makeStyles = (colors) =>
       minHeight: 50,
       borderWidth: 1,
       borderColor: colors.border,
+    },
+    attach: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginLeft: -11,
+      marginRight: 4,
+    },
+    attachPressed: {
+      backgroundColor: colors.border,
+    },
+    attachText: {
+      fontSize: 19,
     },
     input: {
       flex: 1,

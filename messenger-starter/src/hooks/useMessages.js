@@ -6,9 +6,21 @@ import {
   isFirebaseConfigured,
 } from '../firebase';
 import useAppActive from './useAppActive';
+import { preparePhoto } from '../media';
 import { chatKey, KEYS, load, save } from '../storage';
 
 let localIdCounter = 0;
+
+// Photos are left out of the on-device cache (AsyncStorage is small);
+// cached photo messages show a placeholder until the server sends them.
+const forCache = (messages) =>
+  messages
+    .slice(-MESSAGE_LIMIT)
+    .map((m) =>
+      m.image
+        ? { ...m, image: { width: m.image.width, height: m.image.height } }
+        : m,
+    );
 
 /**
  * Keeps one chat's messages in sync with Firestore in real time and sends
@@ -78,10 +90,7 @@ export default function useMessages(chatId, me, uid) {
           if (payload !== lastPayload.current) {
             lastPayload.current = payload;
             setServerMessages(messages);
-            save(
-              chatKey(KEYS.messageCache, chatId),
-              messages.slice(-MESSAGE_LIMIT),
-            );
+            save(chatKey(KEYS.messageCache, chatId), forCache(messages));
           }
           setFromCache(false);
           setLoaded(true);
@@ -97,15 +106,29 @@ export default function useMessages(chatId, me, uid) {
     };
   }, [appActive, attempt, chatId]);
 
+  /**
+   * Sends a local message. For a photo, `photo` is the picked local file
+   * ({ uri, width, height }); it is shrunk once and the result kept on the
+   * pending message so a retry doesn't redo the work.
+   */
   const deliver = useCallback(
-    async (localId, text) => {
+    async (localId, text, photo = null, prepared = null) => {
       setPending((list) =>
         list.map((m) =>
           m.localId === localId ? { ...m, status: 'sending' } : m,
         ),
       );
       try {
-        await postMessage(chatId, me, text);
+        let image = prepared;
+        if (photo && !image) {
+          image = await preparePhoto(photo);
+          setPending((list) =>
+            list.map((m) =>
+              m.localId === localId ? { ...m, prepared: image } : m,
+            ),
+          );
+        }
+        await postMessage(chatId, me, text, image);
         // The listener delivers the stored copy at the same time.
         setPending((list) => list.filter((m) => m.localId !== localId));
       } catch (error) {
@@ -135,10 +158,30 @@ export default function useMessages(chatId, me, uid) {
     [me, uid, deliver],
   );
 
+  // Shows the photo straight away from its local file while it uploads.
+  const sendPhoto = useCallback(
+    (photo, rawCaption = '') => {
+      const text = rawCaption.trim();
+      const localId = `local-${++localIdCounter}`;
+      setPending((list) => [
+        ...list,
+        { localId, uid, user: me, text, image: photo, status: 'sending' },
+      ]);
+      deliver(localId, text, photo);
+    },
+    [me, uid, deliver],
+  );
+
   const retry = useCallback(
     (localId) => {
       const message = pending.find((m) => m.localId === localId);
-      if (message) deliver(localId, message.text);
+      if (!message) return;
+      deliver(
+        localId,
+        message.text,
+        message.image?.uri ? message.image : null,
+        message.prepared ?? null,
+      );
     },
     [pending, deliver],
   );
@@ -162,6 +205,7 @@ export default function useMessages(chatId, me, uid) {
     fromCache,
     problem,
     send,
+    sendPhoto,
     retry,
     discard,
     refresh,

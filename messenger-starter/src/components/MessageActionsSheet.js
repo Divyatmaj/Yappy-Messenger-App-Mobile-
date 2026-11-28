@@ -2,7 +2,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Avatar from './Avatar';
-import { makeSnippet } from '../utils/reply';
+import { messageSnippet } from '../utils/reply';
 import { formatFullTime } from '../utils/time';
 import { useThemedStyles } from '../theme';
 
@@ -37,7 +37,7 @@ export default function MessageActionsSheet({ message, actions, onClose }) {
                   {message.user}
                 </Text>
                 <Text style={styles.previewBody} numberOfLines={2}>
-                  {makeSnippet(message.text)}
+                  {messageSnippet(message)}
                 </Text>
                 {!!message.createdAt && (
                   <Text style={styles.previewTime}>

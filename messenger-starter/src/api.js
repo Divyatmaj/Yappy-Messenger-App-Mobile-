@@ -25,8 +25,16 @@ function toMessage(snapshot) {
     uid: data.uid,
     user: data.user,
     text: data.text,
+    image: data.image ?? null,
     createdAt: data.createdAt?.toMillis?.() ?? null,
   };
+}
+
+/** Chat-list preview of a message: its text, or "📷 Photo". */
+export function previewText(text, image) {
+  const snippet = makeSnippet(text);
+  if (!image) return snippet;
+  return `📷 ${snippet || 'Photo'}`;
 }
 
 /**
@@ -57,16 +65,19 @@ export function subscribeMessages(chatId, onChange, onError) {
  * Saves a message and updates the chat's last-message preview in one
  * atomic batch. Resolves once the server has stored it (while offline,
  * Firestore queues the write and resolves when the connection is back).
+ * `image` ({ data, width, height }) is optional; see media.js.
  */
-export async function postMessage(chatId, user, text) {
+export async function postMessage(chatId, user, text, image = null) {
   const { uid } = await ensureSignedIn();
   const messageRef = doc(messagesRef(chatId));
   const batch = writeBatch(db);
-  batch.set(messageRef, { user, text, uid, createdAt: serverTimestamp() });
+  const message = { user, text, uid, createdAt: serverTimestamp() };
+  if (image) message.image = image;
+  batch.set(messageRef, message);
   batch.update(doc(db, 'chats', chatId), {
     lastMessage: {
       // Reply body only, flattened to one line, for the chat list.
-      text: makeSnippet(text),
+      text: previewText(text, image),
       user,
       uid,
       createdAt: serverTimestamp(),

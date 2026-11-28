@@ -15,6 +15,7 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 
+import AttachSheet from '../components/AttachSheet';
 import ChatHeader from '../components/ChatHeader';
 import ChatPlaceholder from '../components/ChatPlaceholder';
 import Composer from '../components/Composer';
@@ -25,6 +26,8 @@ import MessageActionsSheet from '../components/MessageActionsSheet';
 import MessageBubble from '../components/MessageBubble';
 import DayDivider from '../components/DayDivider';
 import NewMessagesDivider from '../components/NewMessagesDivider';
+import PhotoPreview from '../components/PhotoPreview';
+import PhotoViewer from '../components/PhotoViewer';
 import SearchBar from '../components/SearchBar';
 import Toast from '../components/Toast';
 import {
@@ -42,6 +45,7 @@ import useReadState from '../hooks/useReadState';
 import { useUsers } from '../hooks/useUsers';
 import { useSession } from '../session';
 import { messageKey } from '../api';
+import { pickPhoto } from '../media';
 import {
   longPressFeedback,
   successFeedback,
@@ -106,6 +110,7 @@ export default function ChatScreen({ route, navigation }) {
     fromCache,
     problem,
     send,
+    sendPhoto,
     retry,
     discard,
     refresh,
@@ -137,6 +142,31 @@ export default function ChatScreen({ route, navigation }) {
     send(replyTo ? composeReply(replyTo, body) : body);
     setText('');
     setReplyTo(null);
+    clearDivider();
+    tapFeedback();
+  };
+
+  // ---- Photos -----------------------------------------------------------
+  // 📷 → choose camera or gallery → permission check → preview → send.
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [pickedPhoto, setPickedPhoto] = useState(null);
+  const [viewing, setViewing] = useState(null);
+
+  const choosePhoto = async (kind) => {
+    try {
+      const photo = await pickPhoto(kind);
+      if (photo) setPickedPhoto(photo);
+    } catch (error) {
+      console.log('Error picking photo:', error);
+      showToast(
+        kind === 'camera' ? "Couldn't open the camera" : "Couldn't open photos",
+      );
+    }
+  };
+
+  const sendPickedPhoto = (caption) => {
+    sendPhoto(pickedPhoto, caption);
+    setPickedPhoto(null);
     clearDivider();
     tapFeedback();
   };
@@ -186,7 +216,7 @@ export default function ChatScreen({ route, navigation }) {
           destructive: true,
           onPress: () => discard(message.localId),
         },
-      ];
+      ].filter((action) => action.key !== 'copy' || message.text);
     }
     return [
       {
@@ -195,12 +225,16 @@ export default function ChatScreen({ route, navigation }) {
         label: 'Reply',
         onPress: () => startReply(message),
       },
-      {
-        key: 'copy',
-        icon: '⧉',
-        label: 'Copy text',
-        onPress: () => copyMessage(message),
-      },
+      ...(message.text
+        ? [
+            {
+              key: 'copy',
+              icon: '⧉',
+              label: 'Copy text',
+              onPress: () => copyMessage(message),
+            },
+          ]
+        : []),
     ];
   };
 
@@ -478,6 +512,7 @@ export default function ChatScreen({ route, navigation }) {
           onDiscard={() => discard(item.localId)}
           onLongPress={() => openActions(item)}
           onQuotePress={() => jumpToQuoted(index)}
+          onPhotoPress={() => setViewing(item)}
           query={normalizedQuery}
           isActiveMatch={index === activeIndex || index === flashIndex}
         />
@@ -584,6 +619,7 @@ export default function ChatScreen({ route, navigation }) {
             value={text}
             onChangeText={setText}
             onSend={sendMessage}
+            onAttach={() => setAttachOpen(true)}
             placeholder={`Message ${title}...`}
             me={me}
             onChangeName={changeName}
@@ -600,6 +636,19 @@ export default function ChatScreen({ route, navigation }) {
         actions={actionsFor(actionTarget)}
         onClose={() => setActionTarget(null)}
       />
+
+      <AttachSheet
+        visible={attachOpen}
+        onPick={choosePhoto}
+        onClose={() => setAttachOpen(false)}
+      />
+      <PhotoPreview
+        photo={pickedPhoto}
+        chatTitle={title}
+        onSend={sendPickedPhoto}
+        onCancel={() => setPickedPhoto(null)}
+      />
+      <PhotoViewer message={viewing} onClose={() => setViewing(null)} />
 
       <GroupInfoSheet
         visible={infoOpen}
